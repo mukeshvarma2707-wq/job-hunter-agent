@@ -1,0 +1,30 @@
+{
+  "job_titles": [
+    "Data Engineer",
+    "AI Engineer",
+    "Data Analyst",
+    "Machine Learning Engineer"
+  ],
+  "locations": [
+    "Chennai",
+    "Bengaluru",
+    "India"
+  ],
+  "job_boards": [
+    "remotive_api",
+    "arbeitnow_api",
+    "himalayas_api",
+    "wwr_rss"
+  ],
+  "experience_level": "Entry-Level / Fresher / 0-2 years",
+  "hours_old": 25,
+  "min_match_score": 7,
+  "excluded_keywords": [
+    "Senior",
+    "Lead",
+    "Manager",
+    "5+ years",
+    "Principal"
+  ],
+  "resume_text": "Mukesh Varma | Data Science Student & AI/Data Engineering Builder. Internships: AI Project Trainee at LTM (2 months, end-to-end AI projects), Data Analyst Intern at TANSEM. Stack: Python (OOP, Async), SQL, Apache Spark, PyTorch, LightGBM, Pandas, FastAPI, Pydantic, PostgreSQL, dbt Core, Docker, CI/CD, Azure, Power BI, LangChain, LangGraph, MCP, RAG, ChromaDB, FAISS. Projects: Retail Pricing Intelligence Pipeline (Croma/Reliance Digital scraping, dbt SCD2, Neon Postgres, Power BI), RegWatch India (RBI/SEBI circular monitor with Hybrid RRF + Cross-Encoder reranking & NLI citation verification)."
+}

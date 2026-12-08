@@ -1,0 +1,32 @@
+New-Item -ItemType Directory -Force -Path .github\workflows | Out-Null
+@"
+name: Run Job Hunter Every 4 Hours
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run job discovery and Gemini scoring
+        env:
+          GEMINI_API_KEY: `${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: `${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: `${{ secrets.TELEGRAM_CHAT_ID }}
+          DATABASE_URL: `${{ secrets.DATABASE_URL }}
+        run: python agent.py
+"@ | Set-Content -Path .github\workflows\scrape_jobs.yml -Encoding UTF8
