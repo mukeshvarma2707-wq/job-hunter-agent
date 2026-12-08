@@ -1,11 +1,3 @@
-import html
-import json
-import pandas as pd
-import streamlit as st
-from sqlalchemy import text
-from agent import load_config, CONFIG_PATH, engine, run_pipeline, init_db, validate_safe_url
-
-
 import os
 import hmac
 import html
@@ -37,9 +29,6 @@ def check_password():
 
 
 check_password()
-init_db()
-
-st.set_page_config(page_title="AI Job Hunter & Application Tracker", page_icon="🎯", layout="wide")
 init_db()
 
 # Custom CSS for clean, high-contrast job cards & badges
