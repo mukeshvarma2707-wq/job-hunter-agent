@@ -5,6 +5,40 @@ import streamlit as st
 from sqlalchemy import text
 from agent import load_config, CONFIG_PATH, engine, run_pipeline, init_db, validate_safe_url
 
+
+import os
+import hmac
+import html
+import json
+import pandas as pd
+import streamlit as st
+from sqlalchemy import text
+from agent import load_config, CONFIG_PATH, engine, run_pipeline, init_db, validate_safe_url
+
+st.set_page_config(page_title="AI Job Hunter & Application Tracker", page_icon="🎯", layout="wide")
+
+
+def check_password():
+    expected_pwd = st.secrets.get("APP_PASSWORD") or os.getenv("APP_PASSWORD", "")
+    if not expected_pwd:
+        return  # Skip gate only if no password is configured
+    if st.session_state.get("authenticated"):
+        return
+
+    st.title("🔒 Job Hunter Control Center")
+    pwd = st.text_input("Enter Dashboard Password", type="password")
+    if st.button("Unlock", type="primary"):
+        if hmac.compare_digest(pwd, expected_pwd):
+            st.session_state["authenticated"] = True
+            st.rerun()
+        else:
+            st.error("Incorrect password.")
+    st.stop()
+
+
+check_password()
+init_db()
+
 st.set_page_config(page_title="AI Job Hunter & Application Tracker", page_icon="🎯", layout="wide")
 init_db()
 
