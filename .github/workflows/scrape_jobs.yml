@@ -1,6 +1,4 @@
-New-Item -ItemType Directory -Force -Path .github\workflows | Out-Null
-@"
-name: Run Job Hunter Every 4 Hours
+﻿name: Run Job Hunter Every 4 Hours
 
 on:
   schedule:
@@ -24,9 +22,8 @@ jobs:
 
       - name: Run job discovery and Gemini scoring
         env:
-          GEMINI_API_KEY: `${{ secrets.GEMINI_API_KEY }}
-          TELEGRAM_BOT_TOKEN: `${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: `${{ secrets.TELEGRAM_CHAT_ID }}
-          DATABASE_URL: `${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python agent.py
-"@ | Set-Content -Path .github\workflows\scrape_jobs.yml -Encoding UTF8
