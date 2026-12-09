@@ -291,13 +291,16 @@ def fetch_remoteok_api() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+
+
+
+
 def fetch_all_jobs(config: dict) -> pd.DataFrame:
     frames = []
     boards = config.get(
         "job_boards",
         ["remotive_api", "arbeitnow_api", "himalayas_api", "wwr_rss", "jobicy_api", "remoteok_api"],
     )
-    keywords = [t.lower() for t in config.get("job_titles", [])]
 
     if "remotive_api" in boards:
         frames.append(fetch_remotive_api())
@@ -319,22 +322,20 @@ def fetch_all_jobs(config: dict) -> pd.DataFrame:
     combined = pd.concat(valid_frames, ignore_index=True)
     combined = combined.drop_duplicates(subset=["job_url"], keep="first")
 
-    # Pre-filter locally by relevant role keywords before spending Gemini API tokens
-    if keywords:
-        role_tokens = set()
-        for kw in keywords:
-            for token in kw.split():
-                if len(token) >= 2:
-                    role_tokens.add(token)
-        mask = combined["title"].str.lower().apply(lambda t: any(tok in t for tok in role_tokens))
-        combined = combined[mask]
+    # Domain-specific pre-filter so generic "Sales/NOC/Graphics Engineer" roles don't waste Gemini quota
+    domain_patterns = [
+        r"\bai\b", r"\bml\b", r"machine learning", r"deep learning", r"data",
+        r"analytics", r"\bllm\b", r"generative", r"genai", r"\brag\b", r"nlp",
+        r"python", r"business intelligence", r"\bbi\b", r"entwickler"
+    ]
+    combined_rx = re.compile("|".join(domain_patterns), re.IGNORECASE)
+    combined = combined[combined["title"].apply(lambda t: bool(combined_rx.search(str(t))))]
 
     print(f"Total compliant, relevant listings fetched: {len(combined)}")
     return combined
 
 
 def evaluate_job(client: genai.Client, job_row: pd.Series, config: dict) -> JobEvaluation:
-    # Truncate untrusted input and isolate inside explicit tags to block indirect prompt injection
     safe_desc = str(job_row.get("description", ""))[:4500]
     safe_title = str(job_row.get("title", "N/A"))[:200]
     safe_company = str(job_row.get("company", "N/A"))[:150]
@@ -369,17 +370,42 @@ def evaluate_job(client: genai.Client, job_row: pd.Series, config: dict) -> JobE
     3. Write 3 tailored resume bullets grounded ONLY in the candidate's actual projects/internships while incorporating relevant keywords from this JD.
     """
 
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            response_mime_type="application/json",
-            response_schema=JobEvaluation,
-            temperature=0.2,
-        ),
-    )
-    return JobEvaluation.model_validate_json(response.text)
+    models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+    last_err = None
+
+    for model_name in models_to_try:
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_instruction,
+                        response_mime_type="application/json",
+                        response_schema=JobEvaluation,
+                        temperature=0.2,
+                    ),
+                )
+                return JobEvaluation.model_validate_json(response.text)
+            except Exception as e:
+                last_err = e
+                err_str = str(e)
+                if "503" in err_str or "429" in err_str or "UNAVAILABLE" in err_str:
+                    wait_sec = 2 * (2 ** attempt)
+                    time.sleep(wait_sec)
+                    continue
+                raise
+
+    raise last_err
+
+
+
+
+
+
+
+
+
 
 
 def send_telegram_alert(token: str, chat_id: str, job_row: pd.Series, eval_res: JobEvaluation):

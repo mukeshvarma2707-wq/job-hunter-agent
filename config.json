@@ -24,11 +24,19 @@
   "min_match_score": 6,
   "excluded_keywords": [
     "Senior",
+    "Sr.",
     "Lead",
     "Manager",
     "Staff",
+    "Architect",
+    "Principal",
     "5+ years",
-    "Principal"
+    "Sales",
+    "NOC",
+    "Security",
+    "DevOps",
+    "Graphics",
+    "Financial"
   ],
   "resume_text": "Mukesh Varma | Data Science Student & AI/Data Engineering Builder. Internships: AI Project Trainee at LTM (2 months, end-to-end AI projects), Data Analyst Intern at TANSEM. Stack: Python (OOP, Async), SQL, Apache Spark, PyTorch, LightGBM, Pandas, FastAPI, Pydantic, PostgreSQL, dbt Core, Docker, CI/CD, Azure, Power BI, LangChain, LangGraph, MCP, RAG, ChromaDB, FAISS. Projects: Retail Pricing Intelligence Pipeline (Croma/Reliance Digital scraping, dbt SCD2, Neon Postgres, Power BI), RegWatch India (RBI/SEBI circular monitor with Hybrid RRF + Cross-Encoder reranking & NLI citation verification)."
 }
