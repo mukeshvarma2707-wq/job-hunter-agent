@@ -8,21 +8,25 @@
   "locations": [
     "Chennai",
     "Bengaluru",
-    "India"
+    "India",
+    "Remote"
   ],
   "job_boards": [
     "remotive_api",
     "arbeitnow_api",
     "himalayas_api",
-    "wwr_rss"
+    "wwr_rss",
+    "jobicy_api",
+    "remoteok_api"
   ],
   "experience_level": "Entry-Level / Fresher / 0-2 years",
   "hours_old": 25,
-  "min_match_score": 7,
+  "min_match_score": 6,
   "excluded_keywords": [
     "Senior",
     "Lead",
     "Manager",
+    "Staff",
     "5+ years",
     "Principal"
   ],

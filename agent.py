@@ -3,7 +3,6 @@ import re
 import html
 import json
 import time
-import socket
 import hashlib
 import ipaddress
 import xml.etree.ElementTree as ET
@@ -205,12 +204,14 @@ def fetch_wwr_rss() -> pd.DataFrame:
     rows = []
     feeds = [
         "https://weworkremotely.com/categories/remote-programming-jobs.rss",
-        "https://weworkremotely.com/categories/remote-data-science-jobs.rss",
+        "https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss",
     ]
     for feed_url in feeds:
         try:
             resp = requests.get(feed_url, headers={"User-Agent": USER_AGENT}, timeout=15)
             resp.raise_for_status()
+            if not resp.text.strip().startswith("<"):
+                continue
             root = ET.fromstring(resp.content)
             for item in root.findall("./channel/item")[:15]:
                 raw_title = item.findtext("title") or ""
@@ -235,9 +236,67 @@ def fetch_wwr_rss() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def fetch_jobicy_api() -> pd.DataFrame:
+    """Official public Jobicy Remote Jobs API."""
+    rows = []
+    for tag in ["data", "python", "ai"]:
+        try:
+            resp = requests.get(
+                f"https://jobicy.com/api/v2/remote-jobs?count=20&tag={tag}",
+                headers={"User-Agent": USER_AGENT},
+                timeout=15,
+            )
+            resp.raise_for_status()
+            for j in resp.json().get("jobs", []):
+                safe_url = validate_safe_url(j.get("url", ""))
+                if not safe_url:
+                    continue
+                rows.append({
+                    "title": str(j.get("jobTitle", ""))[:200],
+                    "company": str(j.get("companyName", ""))[:150],
+                    "location": str(j.get("jobGeo", "Remote"))[:120],
+                    "site": "jobicy_api",
+                    "job_url": safe_url,
+                    "description": clean_html_text(j.get("jobDescription", "")),
+                })
+        except Exception as e:
+            print(f"Warning fetching Jobicy API ({tag}): {e}")
+    return pd.DataFrame(rows)
+
+
+def fetch_remoteok_api() -> pd.DataFrame:
+    """Official public RemoteOK JSON API."""
+    rows = []
+    try:
+        resp = requests.get(
+            "https://remoteok.com/api",
+            headers={"User-Agent": USER_AGENT},
+            timeout=15,
+        )
+        resp.raise_for_status()
+        for j in resp.json()[1:35]:  # Index 0 is legal/API metadata
+            safe_url = validate_safe_url(j.get("apply_url") or j.get("url") or "")
+            if not safe_url:
+                continue
+            rows.append({
+                "title": str(j.get("position", ""))[:200],
+                "company": str(j.get("company", ""))[:150],
+                "location": str(j.get("location", "Remote"))[:120],
+                "site": "remoteok_api",
+                "job_url": safe_url,
+                "description": clean_html_text(j.get("description", "")),
+            })
+    except Exception as e:
+        print(f"Warning fetching RemoteOK API: {e}")
+    return pd.DataFrame(rows)
+
+
 def fetch_all_jobs(config: dict) -> pd.DataFrame:
     frames = []
-    boards = config.get("job_boards", ["remotive_api", "arbeitnow_api", "himalayas_api", "wwr_rss"])
+    boards = config.get(
+        "job_boards",
+        ["remotive_api", "arbeitnow_api", "himalayas_api", "wwr_rss", "jobicy_api", "remoteok_api"],
+    )
     keywords = [t.lower() for t in config.get("job_titles", [])]
 
     if "remotive_api" in boards:
@@ -248,6 +307,10 @@ def fetch_all_jobs(config: dict) -> pd.DataFrame:
         frames.append(fetch_himalayas_api())
     if "wwr_rss" in boards:
         frames.append(fetch_wwr_rss())
+    if "jobicy_api" in boards:
+        frames.append(fetch_jobicy_api())
+    if "remoteok_api" in boards:
+        frames.append(fetch_remoteok_api())
 
     valid_frames = [f for f in frames if f is not None and not f.empty]
     if not valid_frames:
@@ -341,11 +404,13 @@ def send_telegram_alert(token: str, chat_id: str, job_row: pd.Series, eval_res: 
         f"👉 <a href='{esc(safe_url)}'>Official Apply Link</a>"
     )
 
-    requests.post(
+    resp = requests.post(
         f"https://api.telegram.org/bot{token}/sendMessage",
         json={"chat_id": chat_id, "text": message, "parse_mode": "HTML", "disable_web_page_preview": True},
         timeout=15,
     )
+    if not resp.ok:
+        print(f"Telegram API error ({resp.status_code}): {resp.text}")
 
 
 def send_pending_nudge(token: str, chat_id: str):
@@ -385,11 +450,13 @@ def send_pending_nudge(token: str, chat_id: str):
         + "\n".join(lines)
         + "\n\n<i>Mark them 'Applied' in your dashboard once submitted!</i>"
     )
-    requests.post(
+    resp = requests.post(
         f"https://api.telegram.org/bot{token}/sendMessage",
         json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML", "disable_web_page_preview": True},
         timeout=15,
     )
+    if not resp.ok:
+        print(f"Telegram nudge error ({resp.status_code}): {resp.text}")
 
 
 def run_pipeline():
